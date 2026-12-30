@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大圣画室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#172f2c;font:15px/1.6 "Microsoft YaHei",sans-serif}main{max-width:1190px;margin:auto;padding:0 4% 50px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:24px 0;border-bottom:1px solid #d8ddd6;margin-bottom:26px}strong{font-size:23px}i{font-style:normal;background:#ca4d31;color:white;border-radius:10px;padding:5px 9px;margin-right:9px}small,a,summary{color:#386357}a{text-decoration:none}section{display:grid;grid-template-columns: 4fr 5fr;gap:30px}article{background:white;padding:24px;border:1px solid #e1e4dd;border-radius:22px}h2{margin:0 0 14px;font-size:19px}textarea,select,button,input{font:inherit;color:inherit;cursor:pointer}textarea,select{width:100%;padding:11px;border:1px solid #d8ded9;border-radius:10px;background:#fafbf9}textarea{resize:vertical;cursor:text;min-height:112px}button{border:0;border-radius:10px;background:#eff2ef;padding:7px 11px}button:hover{filter:brightness(.94)}button:disabled{opacity:.6}label{display:block;flex:1;font-weight:bold;margin:15px 0 5px}select{margin-top:6px;font-weight:normal}#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}button.on,#go{background:#134f45;color:white}#go{width:100%;padding:14px;font-weight:bold;font-size:18px;margin-top:16px}details{margin-top:15px}summary{cursor:pointer}#examples{display:flex;gap:7px;flex-wrap:wrap;font-size:13px}#examples button{padding:5px 9px}#examples button:last-child{margin-left:auto;color:#106550}.frame{position:relative;display:grid;place-items:center;border-radius:18px;overflow:hidden;background:#e6e9e3;aspect-ratio:1}#hero{width:100%;height:100%;position:absolute;object-fit:contain}#status{display:block;margin-top:9px;color:#b24222}#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}#gallery img{cursor:pointer;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}#gallery img:hover{outline:3px solid #186353}#save{color:white;background:#134f45;border-radius:9px;padding:7px 15px}.cap{margin-top:15px}footer{margin-top:34px}input{width:75%}#batch a{margin-right:14px} @media(max-width:790px){section{grid-template-columns:1fr}article{padding:16px}header{flex-wrap:wrap}strong{font-size:20px}}
+</style>
+<main><header><strong><i>圣</i>大圣画室</strong><small id="live">正在唤醒绘画引擎…</small><a href="http://127.0.0.1:8188/" target="_blank">专业版 ↗</a></header>
+<section><article><h2>想画点什么？</h2><textarea id="promptBox" maxlength="400" placeholder="用中文描述人物、场景和光线"></textarea>
+<div id="examples"><button>大圣</button><button>咖啡馆</button><button>银发头像</button><button id="trans">转成英文</button></div>
+<label>画面风格</label><div id="styles"></div>
+<div class="row"><label style="flex:2">画面尺寸<select id="size"></select></label><label>出图数量<select id="count"><option value="1">1 张</option><option value="2">2 张</option><option value="3">3 张</option><option value="4">4 张</option></select></label></div>
+<details><summary>高级设置 · LoRA</summary><select id="lora"></select><div id="tune"><label>强度　<output id="val">0.75</output></label><input type="range" id="power" min="0" max="1.5" value="0.75" step="0.05"></div><small>加速模式固定 8 步。其他模式使用 30 步，适合精细绘画。新增 LoRA 后刷新页面。</small></details>
+<button id="go" disabled>开始画图</button><small id="status">直接输入中文，画图时会自动翻译。</small><div id="batch"></div></article>
+<div><div class="frame"><img id="hero" alt="画作预览"></div><div class="row cap"><b id="caption">最近的作品</b><a id="save" download>保存原图 ↓</a></div></div></section>
+<footer><div class="row"><h2>我的图库</h2><small>本机保存 · 点击图片放大</small></div><div id="gallery"></div></footer></main>
+<script>
+const $=s=>document.getElementById(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),turbo='anima-turbo-lora-v0.2.safetensors';let style,config;
+async function req(path,data){let r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),d=await r.json();if(!r.ok)throw Error(d.error);return d}
+function show(name){$('hero').src=$('save').href='/img/'+name;$('caption').textContent=decodeURIComponent(name).split('_').slice(0,2).join(' · ')}
+async function gallery(){let g=await req('/gallery');$('gallery').replaceChildren();for(let n of g){let im=new Image();im.loading='lazy';im.src='/img/'+n;im.alt=decodeURIComponent(n);im.onclick=()=>{show(n);$('hero').scrollIntoView({behavior:'smooth',block:'center'})};$('gallery').append(im)}if(g.length&&!$('hero').getAttribute('src'))show(g[0])}
+function pick(n){style=n;for(let b of $('styles').children)b.classList.toggle('on',b.textContent===n)}
+async function init(){try{config=await req('/config')}catch{setTimeout(init,1800);return}
+$('live').textContent='● 本机就绪　Anima';
+config.styles.forEach(n=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(n);$('styles').append(b)});
+config.sizes.forEach((s,i)=>$('size').add(new Option(['方图','竖版','横版','手机','宽屏','小图'][i]+' '+s.replace('x','×'),s)));
+$('lora').add(new Option('不使用 LoRA',''));for(let n of config.loras)$('lora').add(new Option(n===turbo?'快速出图 · Turbo':n==='anima-highres-aesthetic-boost.safetensors'?'画面增强 · Highres':n,n));
+$('lora').value=config.loras.includes(turbo)?turbo:'';$('lora').onchange=()=>$('tune').hidden=!$('lora').value||$('lora').value===turbo;$('lora').onchange();$('power').oninput=()=>$('val').value=$('power').value;
+config.examples.forEach((s,i)=>$('examples').children[i].onclick=()=>{$('promptBox').value=s;pick(config.styles[i?0:2])});if(!$('promptBox').value)$('examples').children[0].click();else pick(config.styles[0]);$('go').disabled=false}
+async function run(only){let prompt=$('promptBox').value.trim();if(!prompt||!config){$('status').textContent='请先填写画面描述，等待本机就绪。';return}
+$('go').disabled=$('trans').disabled=true;$('status').textContent='正在本机处理描述…';$('batch').replaceChildren();
+try{let d=await req(only?'/translate':'/draw',{prompt,size:$('size').value,count:$('count').value,style,lora:$('lora').value,strength:$('power').value});
+if(only){$('promptBox').value=d.text;$('status').textContent='已转成英文，可以继续修改。';return}
+for(let [i,id] of d.jobs.entries()){let tries=0;while(true){$('status').textContent='正在绘制第 '+(i+1)+' / '+d.jobs.length+' 张，已等待 '+tries+' 秒';await sleep(1000);let r=await req('/job/'+id);if(r.state==='error'||++tries>600)throw Error('任务异常或等待超时，请查看专业版队列。');if(r.state==='done'){show(r.file);await gallery();break}}}
+$('status').textContent='画好了！原图已自动存入图库。'}catch(e){$('status').textContent=e.message}finally{$('go').disabled=$('trans').disabled=false}}
+$('go').onclick=()=>run(false);$('trans').onclick=()=>run(true);gallery();init();
+</script></html>
+

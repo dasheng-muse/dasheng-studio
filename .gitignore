@@ -1,0 +1,9 @@
+ComfyUI_windows_portable/
+translate/
+output/
+models/
+__pycache__/
+*.log
+*.safetensors
+*.bin
+.env*
